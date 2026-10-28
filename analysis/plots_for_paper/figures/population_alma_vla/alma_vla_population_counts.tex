@@ -1,20 +1,19 @@
-\begin{table}
-\centering
-\caption{JWST sources with an ALMA core or a VLA source within 0.1\arcsec, per population.}
-\label{tab:alma_vla_counts}
-\begin{tabular}{lrrrrr}
-\hline\hline
- & & \multicolumn{2}{c}{ALMA} & \multicolumn{2}{c}{VLA} \\
-Population & $N_{\rm JWST}$ & Catalog & Forced phot.\tablenotemark{a} & Catalog & Forced phot.\tablenotemark{a} \\
-\hline
+\begin{deluxetable}{lrrrrr}
+\tablecaption{JWST sources with an ALMA core or a VLA source within 0.1\arcsec, per population.\label{tab:alma_vla_counts}}
+\tablehead{
+\colhead{} & \colhead{} & \multicolumn{2}{c}{ALMA} & \multicolumn{2}{c}{VLA} \\
+\cline{3-4} \cline{5-6}
+\colhead{Population} & \colhead{$N_{\rm JWST}$} & \colhead{Catalog} & \colhead{Forced phot.\tablenotemark{a}} &
+\colhead{Catalog} & \colhead{Forced phot.\tablenotemark{a}}
+}
+\startdata
 Lower branch & 1063 & 3 & 1 (+1) & 2 & 0 \\
 Upper branch & 1106 & 3 & 1 & 1 & 0 \\
 Very red & 924 & 6 & 3 (+3) & 0 & 0 (+1) \\
 No population & \nodata & 4 & 0 & 0 & 0 \\
 \hline
-Total & \nodata & 16 & 9 & 3 & 1 \\
-\hline
-\end{tabular}
+Total & \nodata & 16 & 9 & 3 & 1
+\enddata
 \tablenotetext{a}{ALMA cores with a JWST source seen by eye but missing from the point-source catalog, placed with forced
 photometry. Numbers in parentheses are tentative populations from the colours of consistent catalog members.}
-\end{table}
+\end{deluxetable}
