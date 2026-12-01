@@ -130,5 +130,62 @@ for i, reps in EDITS.items():
         src = src.replace(old, new)
     nb['cells'][i]['source'] = src.splitlines(keepends=True)
 
+# ---- v5 only: disk fraction vs mass limit (disk_fraction.ipynb Section 8 and 8b) ----
+MASS_LIM_MD = """## v5. Disk fraction vs mass limit (`disk_fraction.ipynb` Sections 8, 8b on v5)
+
+f<sub>disk</sub>(> M<sub>min</sub>) = N<sub>upper</sub>(M > M<sub>min</sub>) / [N<sub>upper</sub> + N<sub>lower</sub>](M > M<sub>min</sub>), upper and lower branch
+(catalog + tentative), no very red sources; field (870 µm ≥ 1.5 Jy/beam) and protocluster selections. `disk_fraction.ipynb`
+cells 1–4, 6, 18 run on v5 (its cell 2 takes the populations of this notebook); cells 24, 26, 28 draw the figures here, written to
+`figures/disk_fraction_v5/`. Upper-branch S1–S3 ΔQ draws (`upper_branch_dq_draws.npz`, old catalog) are moved to the v5 source
+within 0.1" of each old source; the other upper-branch sources take pooled draws, as in the original. The draws keep the
+old-catalog F480M excess. The F140M constant offset (8b) is catalog-independent."""
+
+MASS_LIM_SETUP = """# ---- disk_fraction.ipynb setup cells on v5 (its own namespace); per-source dQ draws moved to v5 indices ----
+from astropy.coordinates import SkyCoord
+df = run_cells('disk_fraction.ipynb', [(1, 'f480m_fn ='), (2, 'veryred_mask_alt'), (3, 's870_at_source'), (4, 'protocluster_pix'),
+                                       (6, 'def sources_in'), (18, 'def iso_mass')],
+               replace={OLD_READ: V5_READ, "/paper_figures.ipynb'))['cells']": "/paper_figures_v5.ipynb'))['cells']"})
+df['FIGDIR'] = f'{NBDIR}/figures/disk_fraction_v5'  # os.path.dirname(FIGDIR) stays figures/ (cell 28 reads the F140M meta there)
+os.makedirs(df['FIGDIR'], exist_ok=True)
+assert np.allclose(df['catalog']['skycoord_ref'].ra.deg, sky.ra.deg)  # v5, same source order as this notebook
+
+_dq = np.load(f'{NBDIR}/figures/upper_branch_isochrone_mass_reliability/upper_branch_dq_draws.npz')
+_old = Table.read(OLD_CATALOG)
+_old_sky = _old['skycoord_ref'][_old['nmatch_bands'] > 3]
+_j, _sep, _ = _old_sky[_dq['cat_idx']].match_to_catalog_sky(sky)
+_keep = np.flatnonzero(_sep < 0.1 * u.arcsec)
+_keep = _keep[np.unique(_j[_keep], return_index=True)[1]]  # one old source per v5 source, sorted by v5 index
+df['dq_file'] = {'R_VEC': _dq['R_VEC'], 'cat_idx': _j[_keep], **{s: _dq[s][_keep] for s in ('S1', 'S2', 'S3')}}
+print(f"dQ draws: {len(_keep)} of {len(_dq['cat_idx'])} old upper-branch sources have a v5 source within 0.1\\"; "
+      f"{np.isin(_j[_keep], np.flatnonzero(df['upper_mask'])).sum()} of them are v5 upper branch")
+del _old, _old_sky
+
+
+def run_df_cell(i, extra=None):
+    \"\"\"disk_fraction.ipynb cell i in the df namespace, figures shown here; outputs renamed _cfit003 -> _v5\"\"\"
+    src = ''.join(json.load(open(f'{NBDIR}/disk_fraction.ipynb'))['cells'][i]['source'])
+    assert '_cfit003' in src, i
+    for old, new in (extra or {}).items():
+        assert src.count(old) == 1, (i, old)
+        src = src.replace(old, new)
+    exec(src.replace('_cfit003', '_v5'), df)
+"""
+
+MASS_LIM_CELLS = [
+    ("# ---- disk_fraction.ipynb cell 24: f_disk(> M_min), upper as measured and corrected (S1-S3) ----\n"
+     "run_df_cell(24, {\"dq_file = np.load(f'{os.path.dirname(FIGDIR)}/upper_branch_isochrone_mass_reliability/upper_branch_dq_draws.npz')\": '',\n"
+     "                 \"assert np.allclose(m_meas[dq_file['cat_idx']], dq_file['M_measured'], rtol=1e-3)  # same masses as the reliability notebook\": ''})"),
+    "# ---- disk_fraction.ipynb cell 26: S3 only, field ----\nrun_df_cell(26)",
+    "# ---- disk_fraction.ipynb cell 28: constant dQ from the F140M index ----\nrun_df_cell(28)",
+]
+
+
+def code_cell(src):
+    return {'cell_type': 'code', 'execution_count': None, 'metadata': {}, 'outputs': [], 'source': src.splitlines(keepends=True)}
+
+
+nb['cells'] += [{'cell_type': 'markdown', 'metadata': {}, 'source': MASS_LIM_MD.splitlines(keepends=True)},
+                code_cell(MASS_LIM_SETUP)] + [code_cell(s) for s in MASS_LIM_CELLS]
+
 json.dump(nb, open(f'{NBDIR}/paper_figures_v5.ipynb', 'w'), indent=1, ensure_ascii=False)
 print('wrote paper_figures_v5.ipynb')
